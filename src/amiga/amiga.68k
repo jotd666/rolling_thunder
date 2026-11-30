@@ -107,7 +107,7 @@ BG_TILE_HEIGHT = 8
 ALWAYS_HIDDEN_HEIGHT = 32
 
 BG_TILE_FILE_MAX_SIZE = 1550000
-SPRITE_FILE_BITMAP_MAX_SIZE = 0x103000   | in chipmem!
+SPRITE_FILE_BITMAP_MAX_SIZE = 0x105000   | in chipmem!
 SPRITE_FILE_HEADER_MAX_SIZE = 350000
 BIGGEST_MUSIC_SIZE = 298000      | in chipmem!
 OPT_SPRITE_MIRRORING = 0
@@ -5679,7 +5679,7 @@ update_fg_tile:
 1:	
 	move.w	d4,area_select_color1
 	move.w	d4,area_select_color2
-
+0:
 	cmp.w	#0xFC8,d7
 	jcs		0f
 	* time value: 0xE4: red, 0xF0: yellow, 0xE8: green
@@ -8492,6 +8492,8 @@ area_select_color2:
     .word  0xFFDF,0xFFFE       | PAL wait
 	.endif
 	* extra wait for PAL (NTSC can't afford this)
+				
+
 	.word	0x0801,0xFFFE
 	.word	bplcon3,(2<<13)+(BORDERBLANK<<5)
 	.word	color+6+8

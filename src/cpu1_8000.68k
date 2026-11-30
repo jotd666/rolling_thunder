@@ -10646,19 +10646,17 @@ l_b266:
 	jbsr	function_b531                     	| [$b266: jsr    function_b531] [freq=medium, count=52%]
 	jbsr	function_b56d                     	| [$b269: jsr    function_b56d] [freq=medium, count=52%]
 * loop where column is drawn (scroll feed)
-l_b26c:
 	GET_DP_ADDRESS	0xa6                    	| [$b26c: ldu    $a6] [freq=high, count=99%]
-	MOVE_W_TO_REG	a0,d4                         	| [...]
-	OP_R_ON_DP_ADDRESS	move,0xa8,d0         | [$b26e: lda    $a8] [freq=high, count=99%]
+	move.l	a0,a2
 	moveq	#0,d6                            	| [...]
-	move.b	d0,d6                           	| [...] as byte
+l_b26c:
+	MOVE_W_TO_REG	a2,d4                         	| [...]
+	OP_R_ON_DP_ADDRESS	move,0xa8,d6         | [$b26e: lda    $a8] [freq=high, count=99%]
 	DO_EXTB	d6                             	| [...] with sign extension
 	GET_REG_BANK_ADDRESS_FROM_REG	d6,d4         	| [$b270: ldd    a,u] [bank_address] [freq=high, count=99%]
 	LOAD_D                                 	| [$b270: ldd    a,u] [bank_address] [freq=high, count=99%]
-	subq.w	#2,d5                           	| [...]
-	GET_REG_ADDRESS	0,d5                   	| [$b272: std    ,--s] [local] [freq=high, count=99%]
-	MOVE_W_FROM_REG	d1,a0                         	| [...]
-	GET_DP_ADDRESS	0xa9                    	| [$b274: ldu    $a9] [freq=high, count=99%]
+	move.w	d1,d6  | [$b272: std    ,--s] [local] [freq=high, count=99%]
+	lea  (3,a2),a0                    	| [$b274: ldu    $a9] [freq=high, count=99%]
 	MOVE_W_TO_REG	a0,d4                         	| [...]
 	GET_REG_ADDRESS	0x6,d2                 	| [$b276: ldd    $6,x] [freq=high, count=99%]
 	LOAD_D                                 	| [$b276: ldd    $6,x] [freq=high, count=99%]
@@ -10667,12 +10665,11 @@ l_b26c:
 	GET_REG_ADDRESS	0x6,d2                 	| [$b27d: std    $6,x] [freq=high, count=99%]
 	MOVE_W_FROM_REG	d1,a0                         	| [...]
 	add.w	d1,d4                            	| [$b27f: leau   d,u] [freq=high, count=99%]
-	GET_REG_ADDRESS	0,d5                   	| [$b281: ldd    ,s++] [local] [freq=high, count=99%]
-	addq.w	#2,d5                           	| [...]
-	LOAD_D                                 	| [$b281: ldd    ,s++] [local] [freq=high, count=99%]
+	                  	| [$b281: ldd    ,s++] [local] [freq=high, count=99%]
+
 * seems to feed horizontal scrolling
 	GET_REG_VIDEO_ADDRESS	0,d4                   	| [$b283: std    ,u] [video_address_word] [freq=high, count=99%]
-	MOVE_W_FROM_REG	d1,a0                         	| [...]
+	MOVE_W_FROM_REG	d6,a0                         	| [...]
 	VIDEO_WORD_DIRTY | [...]
 	OP_W_ON_DP_ADDRESS	subq,0xb1,#1         | [$b285: dec    $b1] [freq=high, count=100%]
 	jeq	l_b2ae                             	| [$b287: beq    $b2ae] [freq=high, count=100%]
