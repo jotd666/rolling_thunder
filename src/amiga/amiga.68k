@@ -107,7 +107,7 @@ BG_TILE_HEIGHT = 8
 ALWAYS_HIDDEN_HEIGHT = 32
 
 BG_TILE_FILE_MAX_SIZE = 1550000
-SPRITE_FILE_BITMAP_MAX_SIZE = 0x105000   | in chipmem!
+SPRITE_FILE_BITMAP_MAX_SIZE = 1090000   | in chipmem!
 SPRITE_FILE_HEADER_MAX_SIZE = 350000
 BIGGEST_MUSIC_SIZE = 298000      | in chipmem!
 OPT_SPRITE_MIRRORING = 0
@@ -8525,7 +8525,7 @@ pal_wait:
 sprite_bitmap_buffer: 
 	* biggest contextual sprite file followed by biggest music size
 	* fortunately, when the sprite file is big (levels 3,4) the biggest music is small
-	.skip	SPRITE_FILE_BITMAP_MAX_SIZE+BIGGEST_MUSIC_SIZE-40000
+	.skip	SPRITE_FILE_BITMAP_MAX_SIZE+BIGGEST_MUSIC_SIZE-60000
 	
 hw_sprite_ram_buffer:
 	.skip	HW_SPRITE_BUFFER_SIZE*8	| 8 64-bit wide sprites + control words + align
