@@ -108,7 +108,6 @@ osd_yield:
 	rts			| cannot yield from non-irq code
 0:
 	movem.l d0-d7/a0-a6,-(sp)
-
 	* the following was to detect deadlock. There's only one deadlock, at the end
 	* of attract mode, and if ignored, it is not causing any issues. I suppose that
 	* cpu 2 task is just "killed" and game continues without any visible issues

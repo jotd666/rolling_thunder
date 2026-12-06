@@ -1,6 +1,6 @@
+ou already have the instrumentation to find out whether it's even the right target: game_logic_elapsed and gfx_logic_elapsed are already in the frame handler. Read both on the TF328. That splits the frame three ways — CPU1+CPU2 emulation, your Amiga layer, and whatever's left — and tells you whether the game logic is 80% of the frame or 40%. If it's 40%, hand-optimizing the tile feed buys you a few percent of a frame and the ceiling is somewhere else entirely.
 - continue screen can we insert coins? no
 - level 3: blue/yellow missing frames (jumping down)
-- TIME in green not displayed anymore (only red)
 - NTSC
 ------------
 - some crashes??
@@ -16,5 +16,4 @@
 - try sprites in 128 colors, check if memory holds, check if speed is ok on real HW
 - sprites 128 colors, bg in 64 to avoid washed down => not enough memory!!
 
-tunes: https://vgmrips.net/packs/pack/rolling-thunder-namco-system-86
 to rip sounds/voices: select service mode!
