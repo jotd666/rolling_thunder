@@ -3632,9 +3632,11 @@ update_one_bob:
 	
 	cmp.w	#2,size_x
 	jeq 	40f
+	.ifndef	RELEASE
 	btst	#0,size_x
 	jeq		44f
 	BREAKPOINT	"size x is 8 or 4"
+	.endif
 44:
 	move.w	#2,blitter_modulo_shift
 	* size X is 16 which we support with some effort
@@ -3644,13 +3646,21 @@ update_one_bob:
 	jeq		45f
 	bchg	#4,translation_x+1	| 0 <=> 0x10	
 45:
-
+	tst.w	translation_x
+	jne		45f
+	tst.w	translation_y
+	jne		45f
+	* 16x16 or 16x32 but origin = 0: don't do anything, modulo is enough
+	* original bitplane list is already okay
+	jra		46f
+45:
 	jbsr	compose_16xw_dynamic_bob
+46:
 	move.w	#0x10,d4		| height
 	cmp.w	#2,size_y
-	jne		45f
+	jne		47f
 	move.w	#0x20,d4		| 16x32
-45:
+47:
 	moveq	#4,d5			| width
 	jra		size_and_translation_done
 40:
