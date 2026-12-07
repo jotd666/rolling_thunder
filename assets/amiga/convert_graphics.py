@@ -89,105 +89,6 @@ def is_pre_mirrored(prefix,context):
 
 
 
-def dump_bob_layer(sprite_table,f,relative_root=None,context=None):
-    if relative_root:
-        f.write(f"{relative_root}:\n")
-    for i,tile_entry in enumerate(sprite_table):
-        f.write("\t.long\t")
-        if i not in possible_hw_sprites and any(tile_entry):
-            prefix = sprite_names.get(i,"bob")
-            f.write(f"{prefix}_{i:02x}")
-            if relative_root:
-                f.write(f"-{relative_root}")
-        else:
-            f.write("0")
-        f.write("\n")
-
-
-    for i,tile_entry in enumerate(sprite_table):
-        if i not in possible_hw_sprites and any(tile_entry):
-            prefix = sprite_names.get(i,"bob")
-            f.write(f"{prefix}_{i:02x}:\n")
-            for j,t in enumerate(tile_entry):
-                f.write("\t.long\t")
-                if t:
-                    f.write(f"{prefix}_{i:02x}_{j:02x}")
-                    if relative_root:
-                        f.write(f"-{relative_root}")
-                else:
-                    f.write("0")
-                f.write("\n")
-
-    needed_bob_bitplanes = set()
-
-    for i,tile_entry in enumerate(sprite_table):
-        if i not in possible_hw_sprites and any(tile_entry):
-            prefix = sprite_names.get(i,"bob")
-            if True:
-                for j,t in enumerate(tile_entry):
-                    if t:
-                        name = f"{prefix}_{i:02x}_{j:02x}"
-
-                        f.write(f"{name}:\n")
-                        height = 0
-
-                        offset = 0
-                        for orientation,_ in plane_orientations:
-                            if orientation in t:
-                                width = t[orientation]["width"]
-                                height = t[orientation]["height"]
-                                offset = t[orientation]["y_start"]
-                                break
-                        else:
-                            raise Exception(f"height not found for {name}!!")
-                        nonzero_written = False
-                        for orientation,_ in plane_orientations:
-                            # loop for this, this sucks
-                            if orientation == "standard":
-                                f.write("* orientation={}\n".format(orientation))
-                                active_planes = 0
-                                bitplanes = t[orientation]["bitplanes"]
-
-                                for j,bitplane_id in enumerate(bitplanes):
-                                    if bitplane_id:
-                                        active_planes |= 1<<j
-                                bitplane_info = f"\t.word\t{height},{width},{offset},0x{active_planes:x}  | height,width,offset,active_planes\n"
-                                f.write(bitplane_info)
-                                for bitplane_id in bitplanes:
-                                    f.write("\t.long\t")
-                                    if bitplane_id:
-                                        nonzero_written = True
-                                        bob_bitplane_ptr = f"bob_plane_{bitplane_id:02d}"
-                                        needed_bob_bitplanes.add(bitplane_id)
-                                        f.write(bob_bitplane_ptr)
-                                        if relative_root:
-                                            f.write(f"-{relative_root}")
-                                    else:
-                                        f.write("0")
-                                    f.write("\n")
-
-                        if nonzero_written and is_pre_mirrored(prefix,context):
-                            # tell the game engine that it has to mirror the bitplanes
-                            # at start/file load and put them here
-                            # (except if tile has 0 data because it's blank)
-
-                            f.write("* mirrored bitplanes pointers (inc. mask) go here\n")
-                            for _ in bitplanes:
-                                f.write(f"\t.long\t-1\n")
-                        else:
-                            # tell the game engine that it has to mirror in-place
-                            f.write("\t.word\t-2    | bitplanes above will be mirrored in-place\n\n")
-
-    if not relative_root:
-        f.write("end_tables:\n\t.section\t.datachip\n")
-
-    for k,v in bob_plane_cache.items():
-        if v in needed_bob_bitplanes:
-            f.write(f"""
-\t.word\t0    | plane {v:02d} orientation
-bob_plane_{v:02d}:""")
-            dump_asm_bytes(k,f)
-
 def load_tileset(image_name,palette_index,width,height,tileset_name,dumpdir,
 dump=False,name_dict=None,cluts=None,tile_number=0,is_bob=False,keep_blank=False):
 
@@ -364,7 +265,7 @@ def read_tileset(img_set_list,palette,plane_orientation_flags,cache,is_bob,nb_cl
     return new_tile_table,next_cache_id
 
 
-def dump_tile_layer(tile_table,prefix,bp_prefix,f,relative_root=None):
+def dump_tile_layer(tile_table,prefix,bp_prefix,f,relative_root=None,multi_tile=False):
     item_decl = "\t.long\t"
     if relative_root:
         f.write(f"{relative_root}:\n")
@@ -392,6 +293,11 @@ def dump_tile_layer(tile_table,prefix,bp_prefix,f,relative_root=None):
                     f.write("0")
                 f.write("\n")
 
+    if multi_tile:
+        offsets = [(0,"16x?? - origin 0,0"),(2,"16x?? - origin 16,0"),
+        (0x42,"16x16 - origin 16,16"),(0x40,"16x16 - origin 0,16")]
+    else:
+        offsets = [(0,"32x32 - origin 0,0")]
 
     for i,tile_entry in enumerate(tile_table):
         if tile_entry and any(tile_entry):
@@ -402,16 +308,22 @@ def dump_tile_layer(tile_table,prefix,bp_prefix,f,relative_root=None):
                     for orientation,_ in plane_orientations:
                         f.write("* orientation={}\n".format(orientation))
                         if orientation in t:
-                            data = t[orientation]
-                            for bitplane_id in data["bitplanes"]:
-                                f.write(item_decl)
-                                if bitplane_id:
-                                    f.write(f"{bp_prefix}tile_plane_{bitplane_id:02d}")
-                                    if relative_root:
-                                        f.write(f"-{relative_root}")
-                                else:
-                                    f.write("0")
-                                f.write("\n")
+                            for offset,comment in offsets:
+                                data = t[orientation]
+                                for bitplane_id in data["bitplanes"]:
+                                    f.write(item_decl)
+                                    if bitplane_id:
+                                        f.write(f"{bp_prefix}tile_plane_{bitplane_id:02d}")
+                                        if offset:
+                                            f.write(f"+0x{offset:02x}")
+                                        if relative_root:
+                                            f.write(f"-{relative_root}")
+                                        f.write(f"  | {comment}")
+                                    else:
+                                        f.write("0")
+                                    f.write("\n")
+                                if multi_tile:
+                                    f.write("\t.long\t0   | pad for 32 bytes\n")
                             if len(t)==1:
                                 # optim: only standard
                                 break
@@ -727,7 +639,7 @@ for context in context_list:
 \t.long\tbitmap_data-base
 """)
         # not dumping palette here, it's in the tiles data
-        dump_tile_layer(sprite_table,"sprites","",f,relative_root="sprites_table")
+        dump_tile_layer(sprite_table,"sprites","",f,relative_root="sprites_table",multi_tile=True)
 
         f.write('bitmap_data:\n')
         for k,v in bob_plane_cache.items():

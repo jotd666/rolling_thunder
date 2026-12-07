@@ -108,7 +108,7 @@ ALWAYS_HIDDEN_HEIGHT = 32
 
 BG_TILE_FILE_MAX_SIZE = 1550000
 SPRITE_FILE_BITMAP_MAX_SIZE = 1090000   | in chipmem!
-SPRITE_FILE_HEADER_MAX_SIZE = 350000
+SPRITE_FILE_HEADER_MAX_SIZE = 500000
 BIGGEST_MUSIC_SIZE = 298000      | in chipmem!
 OPT_SPRITE_MIRRORING = 0
 
@@ -1446,6 +1446,10 @@ relocate_sprites_file:
 	move.l	d2,a2
 	* relocate pointers on bitplanes
 	moveq	#NB_PLAYFIELD_PLANES-1+1,D5  | mask!!
+	* special hack: relocate 4 copies of 7+1 pointers
+	* to optimize handling of 16x16/32 partial tiles
+	move.w	#32-1,d5
+
 2:
 	move.l	(a2)+,d3
 	jeq		4f
@@ -3646,14 +3650,32 @@ update_one_bob:
 	jeq		45f
 	bchg	#4,translation_x+1	| 0 <=> 0x10	
 45:
-	tst.w	translation_x
+	* now optimization phase to avoid to dynamically compute 16x?? tile
+	* by just pointing on a pre-computed table with offset. 4 cases are common
+	* and if it's another case, then compute dynamically, but it's more expensive
+	* as we have to copy the 7 pointers and add something. With those 4 common cases,
+	* a quick word compare and we just add an offset to point on the proper shifted table
+	move.l	translation_x,d4
+	jeq		46f  | 16x16 or 16x32 but origin = (0,0): don't do anything, modulo is enough
+	cmp.l	#0x00100000,d4
+	jne		451f
+	* X=16,Y=0
+	lea	(32,a0),a0
+	jra		46f
+451:
+	cmp.l	#0x00100010,d4
+	jne		452f
+	* X=16,Y=16
+	lea	(64,a0),a0
+	jra		46f
+452:
+	cmp.l	#0x00000010,d4
 	jne		45f
-	tst.w	translation_y
-	jne		45f
-	* 16x16 or 16x32 but origin = 0: don't do anything, modulo is enough
-	* original bitplane list is already okay
+	* X=16,Y=16
+	lea	(64+32,a0),a0
 	jra		46f
 45:
+	* not sure it is even called
 	jbsr	compose_16xw_dynamic_bob
 46:
 	move.w	#0x10,d4		| height
@@ -3671,11 +3693,14 @@ update_one_bob:
 	move.w	#0x20,d4		| full size
 	tst.w	translation_y
 	jne		41f
+	* y translation = 0
 	cmp.w	#2,size_y
 	jeq		size_and_translation_done
+	jra		42f
 41:	
 	* X size = 32 but Y size and offset are different: compute dynamic bob planes
 	jbsr	compose_32xsy_dynamic_bob
+42:
 	lea		sprite_size,a1
 	move.w	d3,-(a7)
 	move.w	size_y,d3
@@ -4465,9 +4490,11 @@ size_x:
 	.word	0
 size_y:
 	.word	0
+
+translation_y = translation_x+2
+
 translation_x:
 	.word	0
-translation_y:
 	.word	0
 	*************
 	
