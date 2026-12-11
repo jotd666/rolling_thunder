@@ -295,7 +295,7 @@ def dump_tile_layer(tile_table,prefix,bp_prefix,f,relative_root=None,multi_tile=
 
     if multi_tile:
         offsets = [(0,"16x?? - origin 0,0"),(2,"16x?? - origin 16,0"),
-        (0x42,"16x16 - origin 16,16"),(0x40,"16x16 - origin 0,16")]
+        (0x42,"16x16 - origin 16,16"),(0x40,"16x16/32x16 - origin 0,16")]
     else:
         offsets = [(0,"32x32 - origin 0,0")]
 

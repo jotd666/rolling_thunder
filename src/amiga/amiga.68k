@@ -3691,11 +3691,14 @@ update_one_bob:
 	* (which is the most frequent case)
 	move.w	#6,d5		| X = 32
 	move.w	#0x20,d4		| full size
-	tst.w	translation_y
-	jne		41f
-	* y translation = 0
 	cmp.w	#2,size_y
 	jeq		size_and_translation_done
+	* size_y is not full, so it's not 32x32. Another frequent case is 32x16
+	* with translation_y = 0x10
+	cmp.w	#0x10,translation_y
+	jne		41f			| not 0x10: screw it, we compute dynamic bitplanes
+	* y translation = 0x10, just select the proper plane table
+	lea	(64+32,a0),a0
 	jra		42f
 41:	
 	* X size = 32 but Y size and offset are different: compute dynamic bob planes
