@@ -7226,9 +7226,7 @@ osd_sound_start:
 	
 6:
 	jra	10b
-no_tune:
-	movem.l	(a7)+,d0/a0
-	jra		5b
+
 	
 
 	
